@@ -10,7 +10,7 @@ import { resetCart } from "./redux/slices/cartSlice"
 
 
 
-//pages 
+//Pages
 import Signup from "./pages/Signup"
 import Login from "./pages/Login"
 import VerifyEmail from "./pages/VerifyEmail"
@@ -27,7 +27,7 @@ import Payment from "./pages/Payment"
 import MyOrders from "./pages/MyOrders"
 import OrderDetails from "./pages/OrderDetails"
 
-//components
+//Components
 import Navbar from "./components/common/Navbar"
 import AccountSettings from "./components/profile/AccountSettings"
 import PersonalInfo from "./components/profile/PersonalInfo"
@@ -35,7 +35,7 @@ import Addresses from "./components/address/Addresses"
 import ProtectedRoute from "./components/auth/ProtectedRoute"
 
 
-//Admin pages and components
+//Admin pages and Components
 import AdminDashboard from "./pages/admin/AdminDashboard"
 import AdminOrders from "./pages/admin/AdminOrders"
 import AdminProducts from "./pages/admin/AdminProducts"
@@ -259,7 +259,7 @@ return(
               />
 
               
-              {/* Protected Route for admoin */}
+              {/* Protected Route for admin */}
               <Route
                 path="/admin"
                 element={
@@ -281,4 +281,4 @@ return(
   )
 }
 
-export default App;
+export default App
