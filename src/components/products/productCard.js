@@ -5,6 +5,7 @@ import { getProductPrice } from "../../utils/priceUtils"
 import { getStockWarning } from "../../utils/stockUtils" 
 import { useProductNavigation } from "../../hooks/useProductNavigation"
 import { useWishlistToggle } from "../../hooks/useWishlistToggle"
+import { ACCOUNT_TYPE } from '../../utils/constants'
 
 
 
@@ -15,9 +16,12 @@ const ProductCard = ({ product }) => {
 
   const { handleCardClick } = useProductNavigation()
   const { handleToggleWishlist } = useWishlistToggle()
+  const { user } = useSelector((state) => state.auth || {})
   const { wishlist } = useSelector((state) => state.wishlist || { wishlist: [] })
   
-  if (!product) return null;
+  if (!product) return null
+
+  const isAdmin = user?.accountType === ACCOUNT_TYPE.ADMIN
   const productId = product?._id || product?.id
 
   // Dynamic Wishlist Check utility function call
@@ -41,18 +45,19 @@ const ProductCard = ({ product }) => {
 
         <div className="relative w-full aspect-square bg-slate-100 overflow-hidden mb-2 sm:mb-3 rounded-lg">
           
-        
-          <button
-            type="button"
-            onClick={(e) => handleToggleWishlist(e, product, isProductInWishlist)}
-            className="absolute top-1.5 right-1.5 z-20 p-1.5 bg-white/90 backdrop-blur-sm rounded-full shadow-md text-slate-400 hover:text-red-500 duration-300 text-lg transition-all ease-in-out cursor-pointer"
-          >
-            {isProductInWishlist ? (
-              <FaHeart size={16} className="text-rose-500 hover:scale-110" />
-            ) : (
-              <FaRegHeart size={16} className="text-slate-400 hover:text-rose-500 hover:scale-110" />
-            )}
-          </button>
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={(e) => handleToggleWishlist(e, product, isProductInWishlist)}
+              className="absolute top-1.5 right-1.5 z-20 p-1.5 bg-white/90 backdrop-blur-sm rounded-full shadow-md text-slate-400 hover:text-red-500 duration-300 text-lg transition-all ease-in-out cursor-pointer"
+            >
+              {isProductInWishlist ? (
+                <FaHeart size={16} className="text-rose-500 hover:scale-110" />
+              ) : (
+                <FaRegHeart size={16} className="text-slate-400 hover:text-rose-500 hover:scale-110" />
+              )}
+            </button>
+          )}
 
           <img
             src={product?.images?.[0] || product?.image}
