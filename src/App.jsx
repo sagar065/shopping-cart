@@ -1,9 +1,19 @@
 import { Routes, Route, useNavigate } from "react-router-dom"
 import { toast } from "react-toastify"
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { setToken, setUser } from "./redux/slices/authSlice"; 
+import { getWishlistItems } from "./services/operations/wishlistAPI"
+import { getCartItems } from "./services/operations/cartAPI"
+import { ACCOUNT_TYPE } from "./utils/constants"
+import { resetCart } from "./redux/slices/cartSlice"
+
+
+
+//pages 
 import Signup from "./pages/Signup"
 import Login from "./pages/Login"
 import VerifyEmail from "./pages/VerifyEmail"
-import Navbar from "./components/common/Navbar"
 import AllProducts from "./pages/AllProducts"
 import Cart from "./pages/Cart"
 import ForgotPassword from "./pages/ForgotPassword"
@@ -17,7 +27,15 @@ import Payment from "./pages/Payment"
 import MyOrders from "./pages/MyOrders"
 import OrderDetails from "./pages/OrderDetails"
 
-//Admin pages
+//components
+import Navbar from "./components/common/Navbar"
+import AccountSettings from "./components/profile/AccountSettings"
+import PersonalInfo from "./components/profile/PersonalInfo"
+import Addresses from "./components/address/Addresses"
+import ProtectedRoute from "./components/auth/ProtectedRoute"
+
+
+//Admin pages and components
 import AdminDashboard from "./pages/admin/AdminDashboard"
 import AdminOrders from "./pages/admin/AdminOrders"
 import AdminProducts from "./pages/admin/AdminProducts"
@@ -26,23 +44,10 @@ import AdminLayout from "./components/admin/AdminLayout"
 import AdminBlockRoute from "./components/auth/AdminBlockRoute"
 
 
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { setToken, setUser } from "./redux/slices/authSlice"; 
-import { getWishlistItems } from "./services/operations/wishlistAPI"
-import { getCartItems } from "./services/operations/cartAPI"
-import ProtectedRoute from "./components/auth/ProtectedRoute"
-import { ACCOUNT_TYPE } from "./utils/constants"
-import AccountSettings from "./components/profile/AccountSettings"
-import PersonalInfo from "./components/profile/PersonalInfo"
-import Addresses from "./components/address/Addresses"
-import { resetCart } from "./redux/slices/cartSlice"
+
 
 
  
-
-
-
 function App () {
  const dispatch = useDispatch()
  const navigate = useNavigate()
@@ -186,7 +191,7 @@ return(
 
 
 
-              {/* Protected Route */}
+              {/* Protected Route for customer */}
               
               <Route 
                 path="/wishlist" 
@@ -253,7 +258,8 @@ return(
                 }
               />
 
-              //Admin Routes
+              
+              {/* Protected Route for admoin */}
               <Route
                 path="/admin"
                 element={

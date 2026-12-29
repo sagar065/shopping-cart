@@ -3,9 +3,13 @@ const nodemailer = require("nodemailer");
 
 const mailSender = async (email, title, body) => {
     try{
+            const port = Number(process.env.MAIL_PORT) || 587
+            
             let transporter = nodemailer.createTransport({
                 host:process.env.MAIL_HOST,
-                secure: false,
+                port,
+                secure: port === 465,
+                family: 4,
                 auth:{
                     user: process.env.MAIL_USER,
                     pass: process.env.MAIL_PASS,
