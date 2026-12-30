@@ -151,7 +151,7 @@ function App () {
       dispatch(getCartItems(activeToken))
     }
   } else {
-    if(sessionStorage.getItem("sessionExpired") === "true" || !localStorage.getItem("user")) {
+    if(sessionStorage.getItem("sessionExpired") === "true") {
       dispatch(resetCart())
       localStorage.removeItem("selectedCheckoutAddress")
       sessionStorage.removeItem("sessionExpired")
