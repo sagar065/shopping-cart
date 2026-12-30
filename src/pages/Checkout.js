@@ -23,7 +23,7 @@ const Checkout = () => {
     const dispatch = useDispatch()
 
 
-    const { addresses, defaultAddress } = useSelector((state) => state.address || { addresses: [] })
+    const { addresses, defaultAddress, loading:addressLoading } = useSelector((state) => state.address || { addresses: [] })
     const { token } = useSelector((state) => state.auth || {})
     const { loading } = useSelector((state) => state.products)
 
@@ -43,17 +43,7 @@ const Checkout = () => {
     })
 
     // Selected delivery address state 
-    const [selectedAddress, setSelectedAddress] = useState(() => {
-        try {
-            const saved = localStorage.getItem("selectedCheckoutAddress")
-            if (saved && saved !== "undefined" && saved !== "null") {
-                return JSON.parse(saved)
-            }
-        } catch (error) {
-            console.error("Error reading localStorage", error)
-        }
-        return defaultAddress || null
-    })
+    const [selectedAddress, setSelectedAddress] = useState(defaultAddress || null)
   
     // Modal visibility state for address selection
     const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
@@ -68,14 +58,39 @@ const Checkout = () => {
     }, [dispatch, token])
     
     
-    // Set default address in state and sync with localStorage if not already saved
-    useEffect(() => {    
-        if (localStorage.getItem("selectedCheckoutAddress")) return
-           
-        const addr = defaultAddress || addresses?.[0]
-        if (addr) {
-            setSelectedAddress(addr)
-            localStorage.setItem("selectedCheckoutAddress", JSON.stringify(addr))
+    //Sync selectedAddress strictly with current user's addresses
+    useEffect(() => {
+        if (addressLoading) return
+        if (!Array.isArray(addresses)) return
+
+        if (addresses.length === 0) {
+            setSelectedAddress(null)
+            localStorage.removeItem("selectedCheckoutAddress")
+            return
+        }
+
+        const savedRaw = localStorage.getItem("selectedCheckoutAddress")
+        let savedAddr = null
+        try {
+            if (savedRaw && savedRaw !== "undefined" && savedRaw !== "null") {
+                savedAddr = JSON.parse(savedRaw)
+            }
+        } catch {
+            savedAddr = null
+        }
+
+        const isSavedValid = savedAddr?._id && addresses.some((a) => a._id === savedAddr._id)
+
+        if (isSavedValid) {
+            setSelectedAddress(savedAddr)
+        } else {
+            const fallback = defaultAddress || addresses[0]
+            setSelectedAddress(fallback || null)
+            if (fallback) {
+                localStorage.setItem("selectedCheckoutAddress", JSON.stringify(fallback))
+            } else {
+                localStorage.removeItem("selectedCheckoutAddress")
+            }
         }
     }, [addresses, defaultAddress])
 
@@ -185,6 +200,11 @@ const Checkout = () => {
     }
 
     const handleContinue = () => {
+        const resolvedAddressId = activeAddress?._id || activeAddress?.id
+        if (!resolvedAddressId) {
+            toast.error("Please select a valid delivery address")
+            return;
+        }
         
         navigate('/payment', { 
             state: { 
@@ -194,7 +214,8 @@ const Checkout = () => {
                 cartItems: !isBuyNow ? checkoutItems : [],
                 quantity: isBuyNow ? quantity : null, 
                 finalAmount, 
-                selectedAddress: activeAddress 
+                selectedAddress: activeAddress,
+                addressId: resolvedAddressId
             } 
         })
     }

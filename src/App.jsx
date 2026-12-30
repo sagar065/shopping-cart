@@ -116,6 +116,7 @@ function App () {
       toast.success("Welcome back! Account reactivated.")
     }
     localStorage.removeItem("isAccountReactivated")
+    localStorage.removeItem("selectedCheckoutAddress")
 
     window.history.replaceState({}, document.title, window.location.pathname)
     if(isGoogleAdmin) {
@@ -152,6 +153,7 @@ function App () {
   } else {
     if(sessionStorage.getItem("sessionExpired") === "true" || !localStorage.getItem("user")) {
       dispatch(resetCart())
+      localStorage.removeItem("selectedCheckoutAddress")
       sessionStorage.removeItem("sessionExpired")
       return;
     } 

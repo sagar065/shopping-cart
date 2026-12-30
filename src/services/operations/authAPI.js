@@ -134,6 +134,7 @@ export function googleLogin() {
         toast.success("Login Successful")
       }
       localStorage.removeItem("isAccountReactivated")
+      localStorage.removeItem("selectedCheckoutAddress")
 
      
       const userImage = response.data?.user?.image
@@ -251,6 +252,7 @@ export function logout(navigate, route = "/", showToast = true) {
 
         localStorage.removeItem("token");
         localStorage.removeItem("user");
+        localStorage.removeItem("selectedCheckoutAddress")
 
         dispatch(resetWishlist())
         dispatch(resetCart())

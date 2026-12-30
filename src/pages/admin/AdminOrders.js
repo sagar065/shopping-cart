@@ -124,6 +124,44 @@ const AdminOrders = () => {
     return fullName || order?.user?.name || order?.shippingAddress?.fullName || "Customer"
   }
 
+  const getStatusBadgeClass = (status) => {
+    if (status === "Cancelled") return "bg-red-50 text-red-700"
+    if (status === "Delivered") return "bg-emerald-50 text-emerald-700"
+    return "bg-blue-50 text-blue-700"
+  }
+
+  const renderShipmentBadge = (order, isMobile = false) => {
+    const isCancelled = order.orderStatus === "Cancelled"
+    const isDelivered = order.orderStatus === "Delivered"
+    const hasShipment = Boolean(
+      order.shipmentId || order.shiprocketOrderId || order.awbCode
+    )
+    const extraClass = isMobile ? "inline-block max-w-full truncate" : ""
+
+    if (isCancelled) {
+      return (
+        <span className={`${extraClass} rounded-full bg-red-100 px-2.5 py-0.5 font-medium text-red-700`}>
+          Cancelled
+        </span>
+      )
+    }
+    if (isDelivered) {
+      return (
+        <span className={`${extraClass} rounded-full bg-emerald-100 px-2.5 py-0.5 font-medium text-emerald-800`}>
+          Delivered
+        </span>
+      )
+    }
+    if (hasShipment) {
+      return (
+        <span className={`${extraClass} rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800`}>
+          {order.awbCode || "Created"}
+        </span>
+      )
+    }
+    return <span className="text-gray-400">Pending</span>
+  }
+
   return (
     <>
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-2 pb-20 sm:space-y-5 sm:px-4">
@@ -274,6 +312,8 @@ const AdminOrders = () => {
             filteredOrders.map((order) => {
               const id = order._id || order.id
               const isCancelled = order.orderStatus === "Cancelled"
+              const isDelivered = order.orderStatus === "Delivered"
+              const isOrderLocked = isCancelled || isDelivered
               const hasShipment = Boolean(
                 order.shipmentId || order.shiprocketOrderId || order.awbCode
               )
@@ -308,11 +348,9 @@ const AdminOrders = () => {
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                        isCancelled
-                          ? "bg-red-50 text-red-700"
-                          : "bg-blue-50 text-blue-700"
-                      }`}
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${getStatusBadgeClass(
+                        order.orderStatus
+                      )}`}
                     >
                       {order.orderStatus || "Processing"}
                     </span>
@@ -333,19 +371,7 @@ const AdminOrders = () => {
                     </div>
                     <div className="col-span-2 min-w-0">
                       <p className="text-gray-400">Shipment</p>
-                      <div className="mt-0.5">
-                        {isCancelled ? (
-                          <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 font-medium text-red-700">
-                            Cancelled
-                          </span>
-                        ) : hasShipment ? (
-                          <span className="inline-block max-w-full truncate rounded-full bg-green-100 px-2.5 py-0.5 font-medium text-green-800">
-                            {order.awbCode || "Created"}
-                          </span>
-                        ) : (
-                          <span className="text-gray-400">Pending</span>
-                        )}
-                      </div>
+                      <div className="mt-0.5">{renderShipmentBadge(order, true)}</div>
                     </div>
                   </div>
 
@@ -360,7 +386,7 @@ const AdminOrders = () => {
                     </button>
                     <button
                       type="button"
-                      disabled={hasShipment || isCancelled}
+                      disabled={hasShipment || isOrderLocked}
                       onClick={() => setShipmentOrderId(id)}
                       className="inline-flex w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-600/40 disabled:text-white/90"
                     >
@@ -370,6 +396,8 @@ const AdminOrders = () => {
                           ? "Shipment Created"
                           : isCancelled
                           ? "Cancelled"
+                          : isDelivered
+                          ? "Delivered"
                           : "Create Shipment"}
                       </span>
                     </button>
@@ -410,6 +438,8 @@ const AdminOrders = () => {
                 filteredOrders.map((order) => {
                   const id = order._id || order.id
                   const isCancelled = order.orderStatus === "Cancelled"
+                  const isDelivered = order.orderStatus === "Delivered"
+                  const isOrderLocked = isCancelled || isDelivered
                   const hasShipment = Boolean(
                     order.shipmentId || order.shiprocketOrderId || order.awbCode
                   )
@@ -441,27 +471,15 @@ const AdminOrders = () => {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                            isCancelled
-                              ? "bg-red-50 text-red-700"
-                              : "bg-blue-50 text-blue-700"
-                          }`}
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${getStatusBadgeClass(
+                            order.orderStatus
+                          )}`}
                         >
                           {order.orderStatus || "Processing"}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
-                        {isCancelled ? (
-                          <span className="rounded-full bg-red-100 px-2.5 py-1 font-medium text-red-700">
-                            Cancelled
-                          </span>
-                        ) : hasShipment ? (
-                          <span className="rounded-full bg-green-100 px-2.5 py-1 font-medium text-green-800">
-                            {order.awbCode || "Created"}
-                          </span>
-                        ) : (
-                          <span className="text-gray-400">Pending</span>
-                        )}
+                        {renderShipmentBadge(order, false)}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="ml-auto grid w-[260px] grid-cols-[96px_156px] items-center justify-end gap-2">
@@ -475,7 +493,7 @@ const AdminOrders = () => {
                           </button>
                           <button
                             type="button"
-                            disabled={hasShipment || isCancelled}
+                            disabled={hasShipment || isOrderLocked}
                             onClick={() => setShipmentOrderId(id)}
                             className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-emerald-600/40 disabled:text-white/90"
                           >
@@ -485,6 +503,8 @@ const AdminOrders = () => {
                                 ? "Shipment Created"
                                 : isCancelled
                                 ? "Cancelled"
+                                : isDelivered
+                                ? "Delivered"
                                 : "Create Shipment"}
                             </span>
                           </button>

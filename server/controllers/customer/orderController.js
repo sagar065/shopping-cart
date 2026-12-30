@@ -24,7 +24,7 @@ exports.createOrder = async (req, res) => {
     try{
 
         const userId = req.user.id
-        const { singleProductId, quantity, isBuyNow, isCartItem } = req.body
+        const { singleProductId, quantity, isBuyNow, isCartItem, addressId, shippingAddress } = req.body
         const isBuyNowBool = isBuyNow === true || isBuyNow === "true"
         const isCartItemBool = isCartItem === true || isCartItem === "true"
    
@@ -37,6 +37,27 @@ exports.createOrder = async (req, res) => {
             return res.status(404).json({
                 success:false,
                 message:"User not found"
+            })
+        }
+
+        // Validate delivery address belongs to this user
+        const resolvedAddressId = addressId || shippingAddress?._id
+        if (!resolvedAddressId) {
+            return res.status(400).json({
+                success: false,
+                message: "Delivery address is required"
+            })
+        }
+
+        const addressList = Array.isArray(user.addresses) ? user.addresses : []
+        const verifiedAddress = addressList.find(
+            (addr) => String(addr?._id || addr?.id ||  "") === String(resolvedAddressId)
+        )
+
+        if (!verifiedAddress) {
+            return res.status(400).json({
+                success: false,
+                message: "Delivery address not found for this user"
             })
         }
     
@@ -168,7 +189,8 @@ exports.createOrder = async (req, res) => {
                     singleProductId: singleProductId ? String(singleProductId) : "",
                     isBuyNow:String(isBuyNowBool),
                     isCartItem:String(isCartItemBool),
-                    buyNowQuantity:isBuyNowBool ? String(finalQuantity) : ""
+                    buyNowQuantity:isBuyNowBool ? String(finalQuantity) : "",
+                    addressId:String(verifiedAddress._id || verifiedAddress.id)
                 }
             })
 
@@ -200,7 +222,8 @@ exports.verifyPayment = async (req, res) => {
             razorpay_order_id, 
             razorpay_payment_id, 
             razorpay_signature, 
-            shippingAddress 
+            shippingAddress,
+            addressId
         } = req.body
 
         const userId = req.user.id
@@ -263,7 +286,50 @@ exports.verifyPayment = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Payment verification failed"
-            });
+            })
+        }
+
+        const user = await User.findById(userId)
+        if(!user) {
+            return res.status(404).json({
+                success:false,
+                message:"user not found"
+            })
+        }
+
+        // Verify delivery address strictly from DB for this user
+        const resolvedAddressId =
+            razorpayOrder?.notes?.addressId ||
+            addressId ||
+            shippingAddress?._id
+
+        if (!resolvedAddressId) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid delivery address is required"
+            })
+        }
+
+        const addressList = Array.isArray(user.addresses) ?  user.addresses : []
+        const verifiedAddress = addressList.find(
+            (addr) => String(addr?._id || addr?.id || "") === String(resolvedAddressId)
+        )
+
+        if (!verifiedAddress) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid delivery address for this user"
+            })
+        }
+
+        const shippingAddressSnapshot = {
+            firstName: verifiedAddress.firstName,
+            lastName: verifiedAddress.lastName,
+            street: verifiedAddress.street,
+            city: verifiedAddress.city,
+            state: verifiedAddress.state,
+            postalCode: verifiedAddress.postalCode || verifiedAddress.pinCode,
+            contactNumber: verifiedAddress.contactNumber || verifiedAddress.phone
         }
         
         const rawSingleId = razorpayOrder?.notes?.singleProductId
@@ -290,13 +356,6 @@ exports.verifyPayment = async (req, res) => {
         let processedItems = []
         let isSingleCartItem = false
 
-        const user = await User.findById(userId)
-            if(!user) {
-                return res.status(404).json({
-                    success:false,
-                    message:"user not found"
-                })
-            }
 
             if((!singleProductId && (!user.cart || user.cart.length === 0) )) {
                 return res.status(400).json({
@@ -419,7 +478,7 @@ exports.verifyPayment = async (req, res) => {
 
             const shiprocketResponse = await checkShiprocketServiceability({
                 pickupPincode:process.env.SHIPROCKET_PICKUP_PINCODE,
-                deliveryPincode:shippingAddress.postalCode,
+                deliveryPincode:shippingAddressSnapshot.postalCode,
                 weight: 0.5,
                 cod: false
             })
@@ -435,7 +494,7 @@ exports.verifyPayment = async (req, res) => {
                         razorpay_order_id:razorpay_order_id,
                         razorpay_payment_id:razorpay_payment_id,
                         razorpay_signature:razorpay_signature,
-                        shippingAddress:shippingAddress,
+                        shippingAddress:shippingAddressSnapshot,
                         totalAmount:finalTotalAmount,
                         paymentStatus:"Completed",
                         expectedDeliveryDate:deliveryDate

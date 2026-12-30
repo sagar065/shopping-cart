@@ -36,7 +36,9 @@ const Payment = () => {
         quantity,
         isBuyNow,
         isCartItem,
-        cartItems
+        cartItems,
+        selectedAddress,
+        addressId: stateAddressId
     } = location.state || {}
 
     useEffect(() => {
@@ -55,6 +57,26 @@ const Payment = () => {
         try {
             setIsProcessing(true)
 
+            let fallbackAddress = null
+            try {
+                fallbackAddress = JSON.parse(localStorage.getItem("selectedCheckoutAddress") || "null")
+            } catch (e) {
+                fallbackAddress = null
+            }
+
+            const resolvedAddressId =
+                stateAddressId ||
+                selectedAddress?._id ||
+                selectedAddress?.id ||
+                fallbackAddress?._id ||
+                fallbackAddress?.id
+
+            if (!resolvedAddressId) {
+                toast.error("Please select a valid delivery address")
+                setIsProcessing(false)
+                return
+            }
+
             const res = await loadScript(
                 "https://checkout.razorpay.com/v1/checkout.js"
             )
@@ -72,11 +94,13 @@ const Payment = () => {
                     singleProductId: buyNowItem._id || buyNowItem.id,
                     quantity: quantity || 1,
                     isBuyNow: true,
-                    isCartItem
+                    isCartItem,
+                    addressId: resolvedAddressId
                 }
             } else {
                 bodyData = {
-                    isBuyNow: false
+                    isBuyNow: false,
+                    addressId: resolvedAddressId
                 }
             }
 
@@ -105,6 +129,7 @@ const Payment = () => {
                         razorpay_order_id: response.razorpay_order_id,
                         razorpay_payment_id: response.razorpay_payment_id,
                         razorpay_signature: response.razorpay_signature,
+                        addressId: resolvedAddressId,
                         shippingAddress: location.state?.selectedAddress || {}
                     }
 
@@ -130,6 +155,7 @@ const Payment = () => {
                         } else {
                             dispatch(resetCart())
                         }
+                        localStorage.removeItem("selectedCheckoutAddress")
                         navigate("/my-orders", { replace: true })
 
                     } catch (error) {
