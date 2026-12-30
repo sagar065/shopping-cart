@@ -89,7 +89,7 @@ app.use(
 //Admin creation function call
 createDefaultAdmin();
 
-
+app.set("trust proxy", 1)
 
 //session middleware
 app.use(session({

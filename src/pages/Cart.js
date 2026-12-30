@@ -33,8 +33,8 @@ const Cart = () => {
   })
 
   useEffect(() => {
+    dispatch(getCartItems(token))
     if (token) {
-      dispatch(getCartItems(token))
       dispatch(getAllProduct(token))
     }
   }, [token, dispatch])
