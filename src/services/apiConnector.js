@@ -5,7 +5,9 @@ import { resetWishlist } from "../redux/slices/wishlistSlice";
 import { resetAddress } from "../redux/slices/addressSlice";
 import { logout as resetAuth } from "../redux/slices/authSlice"
 
-export const axiosInstance = axios.create({});
+export const axiosInstance = axios.create({
+                            withCredentials: true
+})
 
 
 axiosInstance.interceptors.request.use(

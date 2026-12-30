@@ -94,8 +94,8 @@ createDefaultAdmin();
 //session middleware
 app.use(session({
     secret:process.env.SESSION_SECRET,
-    resave:true,
-    saveUninitialized:true,
+    resave:false,
+    saveUninitialized:false,
     store:MongoStore.create({
         mongoUrl:process.env.MONGODB_URL,
         collectionName:"sessions",
@@ -105,7 +105,7 @@ app.use(session({
         secure: process.env.NODE_ENV === "production",
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly:true,
-        sameSite:"lax"
+        sameSite:"none"
      }
 }))
 
